@@ -33,24 +33,31 @@ Kerberos est un protocol satisfaisant tout les critères ci dessus. Quand un uti
 
 # Comment fonctionne Kerberos ?
 
+Kerberos stocke une base de donnée des clients associés à leurs clé privée. La clé privée est un large nombre connu uniquement de Kerberos et du client à laquelle elle appartient. 
 
-Traditionnellement, lorsque les utilisateurs accèdent aux systèmes informatiques, ils le font en saisissant un mot de passe. Le défi avec cette méthode d’authentification est que si les hackers obtiennent le mot de passe, ils peuvent prendre l’identité de l’utilisateur et accéder au réseau d’une organisation. Les organisations ont besoin d’un meilleur moyen de protéger leurs systèmes et leurs utilisateurs. C’est là qu’intervient Kerberos. 
+De plus, comme Kerberos connait l'ensemble des clés privées il peut générés des clés temporaires, appelées clé de session, qui seront donnée uniquement à deux clients leur permettant de communiquer de manière sécurisé.
 
-Un Kerberos est un système ou un routeur qui fournit une passerelle entre les utilisateurs et Internet. Par conséquent, il permet d'empêcher les cybercriminels d'entrer dans un réseau privé. C’est un serveur dit « intermédiaire », car il se retrouve entre les utilisateurs finaux et les pages web qu’ils visitent en ligne.
+Kerberos prevoit trois niveau de protection selon les besoins allant de la simple authentification, passant par l'authentification pour chaque message ("safe message") et pour finir authentifiant chaque message tout en les encryptants ("private message").
 
 
-Des avantages uniques
 
-    Un système de tickets unique utilisé par Kerberos permet une authentification plus rapide.
-    Les services et les clients peuvent s’authentifier mutuellement.
-    La période d’authentification est particulièrement sûre en raison de l’horodatage limité.
-    Répond aux exigences des systèmes distribués modernes
-    Réutilisable tant que l’horodatage du ticket est encore valide, l’authentification évite aux utilisateurs d’avoir à saisir à nouveau leurs informations de connexion pour accéder à d’autres ressources.
-    Les clés secrètes multiples, l’autorisation de tiers et la cryptographie assurent une sécurité de premier ordre
+
+Résumé des avantages de Kerberos :
+
+    - Le système de tickets unique utilisé par Kerberos permet une authentification plus rapide.
+    - Les services et les clients peuvent s’authentifier mutuellement.
+    - La période d’authentification est particulièrement sûre en raison de l’horodatage limité.
+    - Répond aux exigences des systèmes distribués modernes
+    - Réutilisable tant que l’horodatage du ticket est encore valide, l’authentification évite aux utilisateurs d’avoir à saisir à nouveau leurs informations de connexion pour accéder à d’autres ressources.
+    - Les clés secrètes multiples, l’autorisation de tiers et la cryptographie assurent une sécurité de premier ordre
 
 
 
 # Présentation du project
+
+Dans ce project nous allons implémenter une version simplifier de ce protocol en ce basant sur le papier présenté par le MIT. Nous refererons à la logique présente dans le paier pour construire une architecture illustré par le schéma suivant :
+
+![Schéma Kerberos maison](Schéma Kerberos maison.png)
 
 # Problème et amélioration possible ?
 
@@ -61,3 +68,16 @@ Voici quelques attaques typiques qui peuvent se produire :
     Passez le ticket : En générant un faux TGT, le pirate construit une fausse clé de session et la présente comme un justificatif légitime.
     Attaque par hachage : Cette tactique consiste à obtenir le hachage du mot de passe NTLM d’un utilisateur, puis à transmettre ce hachage pour l’authentification NTLM.
     Kerberoasting : Cette attaque vise à obtenir des hachages de mots de passe pour des comptes d’utilisateurs Active Directory avec des valeurs servicePrincipalName (SPN), tels que des comptes de service, en abusant du protocole Kerberos.
+
+
+# Sources 
+
+Choix de la db : https://web.mit.edu/kerberos/krb5-latest/doc/admin/dbtypes.html
+
+Compréhesnion du protocole : https://people.eecs.berkeley.edu/~prabal/resources/osprelim/SNS88.pdf
+
+https://web.mit.edu/Kerberos/dialogue.html
+
+Compréhension d'AES : https://strongwind.dev/Kerberos/security/aes-standardization/
+
+exemple d'implementation : https://basillabib.com/post/implementing-kerberos-authentication-system-from-scratch/

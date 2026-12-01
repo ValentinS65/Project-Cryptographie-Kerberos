@@ -1,0 +1,165 @@
+import argparse
+import requests
+import random
+
+
+from AES import decrypt_data, encrypt_data
+
+
+
+
+
+def build_authenticator(username, client_id, session_key):
+    content = ",".join(
+        [
+            "username:" + username,
+            "client_id:" + client_id,
+            "timestamp:" + str(int(time.time())),
+            "req_id:" + str(uuid.uuid4()),
+        ]
+    )
+    return encrypt_data(content, int(session_key))
+
+
+def get_auth_packet(auth_server, username, client_id):
+    response = requests.get(
+        f"{auth_server}/get_auth_token",
+        params={"username": username, "client_id": client_id},
+    )
+    if response.status_code != 200:
+        return None
+    return response.json().get("auth_packet")
+
+
+def get_service_packet(username, auth_token, resource_serv_name, sgt_server_url, client_id, authenticator):
+    response = requests.get(
+        f"{sgt_server_url}/get_service_token",
+        params={
+            "username": username,
+            "service_name": resource_serv_name,
+            "client_id": client_id,
+            "auth_token": auth_token,
+            "authenticator": authenticator,
+        },
+    )
+    if response.status_code != 200:
+        print("Response error:", response.json())
+        return None
+    return response.json().get("service_packet")
+
+def main(args):
+    username = args.username
+    client_id = str(random.randint(10000, 1000000))
+    commands = ["gat (get auth token)", "gst (get service token)", "get (get resource)", "exit"]
+
+    auth_server = args.auth or "http://localhost:5000"
+    sgt_server_url = args.sgt or "http://localhost:5025"
+    resource_server = args.resource or "http://localhost:5050"
+
+    password = None
+    auth_session_key = None
+    auth_token = None
+    service_session_key = None
+    service_token = None
+
+    while True:
+        message = input("> ").strip()
+        if not message:
+            continue
+        tokens = message.split()
+        command, params = tokens[0], tokens[1:]
+
+        if command == "gat":
+            auth_packet = get_auth_packet(auth_server, username, client_id)
+            if auth_packet is None:
+                print("Cannot get auth packet. Check the username, or the auth server may be down.")
+                continue
+
+            password = input("Enter password: ")
+            if not password:
+                print("You must enter a password to run 'gat'")
+                continue
+
+            try:
+                # Décryptage avec la clé dérivée du mot de passe
+                parsed = parse_packet(decrypt_data(auth_packet, int(password)))
+                auth_token = parsed.get("auth_token")
+                auth_session_key = parsed.get("auth_session_key")
+            except Exception as e:
+                print("Wrong password or corrupted packet:", e)
+                continue
+
+            # Décryptage du TGT (chiffré avec la clé du client, pas la session)
+            print("Decrypted auth token:", decrypt_data(auth_token, int(password)))
+            print("Auth session key:", auth_session_key)
+
+        elif command == "gst":
+            try:
+                resource_serv_name = params[0]
+            except IndexError:
+                print("Usage: gst <resource server name>")
+                continue
+
+            if auth_session_key is None or auth_token is None:
+                print("You must run 'gat' before 'gst'")
+                continue
+
+            authenticator = build_authenticator(username, client_id, auth_session_key)
+            service_packet = get_service_packet(
+                username, auth_token, resource_serv_name, sgt_server_url, client_id, authenticator
+            )
+            if service_packet is None:
+                print("Cannot get service token.")
+                continue
+
+            try:
+                parsed = parse_packet(decrypt_data(service_packet, int(auth_session_key)))
+            except Exception as e:
+                print("Cannot decrypt service token:", e)
+                continue
+
+            service_token = parsed.get("service_token")
+            service_session_key = parsed.get("service_session_key")
+            print("Service session key:", service_session_key)
+            print("Service token:", service_token)
+
+        elif command == "get":
+            try:
+                resource_id = params[0]
+            except IndexError:
+                print("Usage: get <resource id>")
+                continue
+
+            if service_session_key is None or service_token is None:
+                print("You must run 'gst' before 'get'")
+                continue
+
+            authenticator = build_authenticator(username, client_id, service_session_key)
+            response = requests.get(
+                f"{resource_server}/get_resource_file/{resource_id}",
+                params={
+                    "access_token": service_token,
+                    "username": username,
+                    "client_id": client_id,
+                    "authenticator": authenticator,
+                },
+            )
+            if response.status_code != 200:
+                print("Error:", response.json())
+                continue
+            print(response.json())
+
+        elif command == "exit":
+            print("Exiting client")
+            break
+        else:
+            print("Unknown command. Available:", ", ".join(commands))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Client program")
+    parser.add_argument("--username", help="Username of the client", required=True)
+    parser.add_argument("--auth", help="Auth server URL", required=False)
+    parser.add_argument("--resource", help="Resource server URL", required=False)
+    parser.add_argument("--sgt", help="Service token grantor URL", required=False)
+    main(parser.parse_args())
