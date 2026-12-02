@@ -9,6 +9,8 @@ import time
 import sqlite3
 # from utils import encrypt_data
 from AES import encrypt_data, decrypt_data
+from helper import *
+
 
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s - %(message)s", filename="master.log"
@@ -36,7 +38,7 @@ class ServiceTokenGrantor:
         init_db()
         self.setup_routes()
 
-    def get_or_create_tgs_key():
+    def get_or_create_tgs_key(self):
         con = get_db()
         row = con.execute("SELECT service_password FROM services WHERE service_name = 'krbtgt'").fetchone()
         if row:

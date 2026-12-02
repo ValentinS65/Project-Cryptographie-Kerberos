@@ -2,11 +2,11 @@ from AES_Python import AES
 
 
 def encrypt_data(data,key):
-    aes = AES(r_mode="ECB", key=key)
+    aes = AES(running_mode="ECB", key=key)
 
-    return aes.enc(str(data))
+    return aes.enc(data_string=str(data)) 
 
 def decrypt_data(data,key):
-    aes = AES(r_mode="ECB", key=key)
+    aes = AES(running_mode="ECB", key=key)
 
-    return aes.dec(str(data))
+    return aes.dec(data_string=str(data))

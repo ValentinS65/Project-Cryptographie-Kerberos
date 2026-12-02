@@ -2,12 +2,8 @@ import argparse
 import requests
 import random
 
-
 from AES import decrypt_data, encrypt_data
-
-
-
-
+from helper import *
 
 def build_authenticator(username, client_id, session_key):
     content = ",".join(
@@ -82,7 +78,7 @@ def main(args):
 
             try:
                 # Décryptage avec la clé dérivée du mot de passe
-                parsed = parse_packet(decrypt_data(auth_packet, int(password)))
+                parsed = parse_packet(decrypt_data(auth_packet, password))
                 auth_token = parsed.get("auth_token")
                 auth_session_key = parsed.get("auth_session_key")
             except Exception as e:
@@ -90,7 +86,7 @@ def main(args):
                 continue
 
             # Décryptage du TGT (chiffré avec la clé du client, pas la session)
-            print("Decrypted auth token:", decrypt_data(auth_token, int(password)))
+            print("Decrypted auth token:", decrypt_data(auth_token, password))
             print("Auth session key:", auth_session_key)
 
         elif command == "gst":

@@ -7,7 +7,7 @@ import json
 import time
 
 from AES import encrypt_data
-from helper import init_db
+from helper import *
 
 class AuthServer:
     def __init__(self,name,port):
@@ -24,9 +24,11 @@ class AuthServer:
     
     def setup_routes(self):
 
+        """
         @self.app.before_request
         def service_init():
             db.create_all()
+        """
 
         @self.app.route("/get_access")
         def get_access():
@@ -54,7 +56,7 @@ class AuthServer:
                     "timestamp:" + str(current_timestamp_in_seconds_since_epoch),
                     "lifespan:" + str(self.lifespan),
                     "auth_session_key:"
-                    + str(auth_session_key),
+                    + str(auth_session_key)
                 ]
             )
             token = encrypt_data(auth_token, user["password"])
@@ -62,7 +64,7 @@ class AuthServer:
             auth_packet = "|".join(
                 [
                 "auth_token:" + token,
-                "auth_session_key:" + str(auth_session_key),
+                "auth_session_key:" + str(auth_session_key)
                 ]
             )
 
