@@ -57,6 +57,52 @@ Dans ce project nous allons implémenter une version simplifier de ce protocol e
 
 ![Schéma Kerberos maison](Schéma Kerberos maison.png)
 
+Pour installer l'environnement d'exécution qui permet d'installer les modules et d'exécuter le code :
+```bash
+# Pour Linux
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Ajouter notre utilisateur et mot de passe dans la base de donnée :
+```bash
+python3
+from helper import insert_user 
+insert_user('user','12341234123412341234123412341234')
+exit()
+```
+
+Pour lancer le serveur d'authentification :
+```bash
+python3 authentification.py --name auth14 --port 5000
+```
+
+Pour lancer le serveur de distribution de ticket :
+```bash
+python3 TGS.py --name Kerberos --port 5025
+```
+
+Pour lancer le serveur resssource :
+```bash
+python3 service.py --name Web --password 1234 --port 5050
+```
+
+Pour lancer le client de connexion :
+```bash
+python3 client.py --username user --auth http://localhost:5000 --sgt http://localhost:5025 --resource http://localhost:5050
+# --auth est l'adresse du serveur d'authentication
+# --sgt est l'adresse du serveur de distribution de ticket
+# --resource est l'adresse du serveur ressource
+```
+Voici les différentes à utiliser dans le client :
+```bash
+gat # get auth token
+gst # get service token
+get # get resource (avec le nom)
+exit
+```
+
 # Problème et amélioration possible ?
 
 Voici quelques attaques typiques qui peuvent se produire :
