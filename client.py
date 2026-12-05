@@ -3,6 +3,7 @@ import requests
 import random
 
 from AES import decrypt_data, encrypt_data
+import Base64 as B64
 from helper import *
 
 def build_authenticator(username, client_id, session_key):
@@ -78,15 +79,18 @@ def main(args):
 
             try:
                 # Décryptage avec la clé dérivée du mot de passe
-                parsed = parse_packet(decrypt_data(auth_packet, password))
+                decoded_data = B64.decode_base64(auth_packet.encode("utf-8"))
+                decrypted_data = decrypt_data(decoded_data, str(password))
+                parsed = parse_packet(decrypted_data)
                 auth_token = parsed.get("auth_token")
                 auth_session_key = parsed.get("auth_session_key")
+                print("password", password, "b64 packet", auth_packet,"\n\nauth packet" ,decoded_data, "\n\ndecrypted data", decrypted_data, "\n\nparsed", parsed, "\n\nauth token",auth_token)
             except Exception as e:
                 print("Wrong password or corrupted packet:", e)
                 continue
 
             # Décryptage du TGT (chiffré avec la clé du client, pas la session)
-            print("Decrypted auth token:", decrypt_data(auth_token, password))
+            print("Decrypted auth token:", decrypt_data(auth_token, str(password)))
             print("Auth session key:", auth_session_key)
 
         elif command == "gst":
