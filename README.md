@@ -95,7 +95,7 @@ python3 client.py --username user --auth http://localhost:5000 --sgt http://loca
 # --sgt est l'adresse du serveur de distribution de ticket
 # --resource est l'adresse du serveur ressource
 ```
-Voici les différentes à utiliser dans le client :
+Voici les différentes commandes à utiliser dans le client :
 ```bash
 gat # get auth token
 gst # get service token
