@@ -64,16 +64,16 @@ class AuthServer:
 
             auth_packet = "|".join(
                 [
-                "auth_token:" + token,
+                "auth_token:" + B64.encode_base64(token),
                 "auth_session_key:" + str(auth_session_key)
                 ]
             )
 
 
             encrypted_auth_packet = encrypt_data(auth_packet, str(user["password"]))
-            # encoded_auth_packet = B64.encode_base64(encrypted_auth_packet.encode("utf-8"))
-            print("password source", user['password'],"\n\nauth token", auth_token, "\n\nauth packet source", auth_packet, "\n\nlen + encrypted auth packet source", len(encrypted_auth_packet), encrypted_auth_packet)
-            return jsonify({"auth_packet": str(encrypted_auth_packet)})
+            encoded_auth_packet = B64.encode_base64(encrypted_auth_packet)
+            print("password source + type", user['password'], type(user['password']),repr(user['password']),len(user['password']),"\n\nauth token", auth_token, "\n\nauth packet source", auth_packet, "\n\nlen + encrypted auth packet source", len(encrypted_auth_packet), encrypted_auth_packet)
+            return jsonify({"auth_packet": encoded_auth_packet})
 
         @self.app.route("/get_service_name")
         def get_service_name():

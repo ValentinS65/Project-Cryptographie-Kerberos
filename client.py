@@ -79,12 +79,13 @@ def main(args):
 
             try:
                 # Décryptage avec la clé dérivée du mot de passe
-                # decoded_data = B64.decode_base64(auth_packet.encode("utf-8"))
-                decrypted_data = decrypt_data(auth_packet, str(password))
+                decoded_data = B64.decode_base64(auth_packet)
+                decrypted_data = decrypt_data(auth_packet, password)
                 parsed = parse_packet(decrypted_data)
-                auth_token = parsed.get("auth_token")
+                auth_token_B64 = parsed.get("auth_token")
+                auth_token = B64.decode_base64(auth_token_B64)
                 auth_session_key = parsed.get("auth_session_key")
-                print("password", password, "\n\nauth packet", auth_packet, "\n\ndecrypted data", decrypted_data, "\n\nparsed", parsed, "\n\nauth token",auth_token)
+                print("password + type", password, type(password), repr(password), len(password), "\n\nauth packet", auth_packet, "\n\ndecrypted data", decrypted_data, "\n\nparsed", parsed, "\n\nauth token",auth_token)
             except Exception as e:
                 print("Wrong password or corrupted packet:", e)
                 continue
