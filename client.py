@@ -1,6 +1,8 @@
 import argparse
 import requests
 import random
+import time
+import uuid
 
 from AES import decrypt_data, encrypt_data
 import Base64 as B64
@@ -15,7 +17,7 @@ def build_authenticator(username, client_id, session_key):
             "req_id:" + str(uuid.uuid4()),
         ]
     )
-    return encrypt_data(content, int(session_key))
+    return encrypt_data(content, session_key)
 
 
 def get_auth_packet(auth_server, username, client_id):
@@ -81,18 +83,17 @@ def main(args):
                 # Décryptage avec la clé dérivée du mot de passe
                 decoded_data = B64.decode_base64(auth_packet.encode("utf-8"))
                 decrypted_data = decrypt_data(decoded_data, password)
-                print("decrypted data\n", decrypted_data)
                 parsed = parse_packet(decrypted_data.decode("utf-8"))
                 auth_token_B64 = parsed.get("auth_token")
                 auth_token = B64.decode_base64(auth_token_B64.encode("utf-8"))
-                auth_session_key = parsed.get("auth_session_key")
-                print("password + type", password, type(password), repr(password), len(password), "\n\nauth packet", auth_packet, "\n\ndecrypted data", decrypted_data, "\n\nparsed", parsed, "\n\nauth token",auth_token)
+                auth_session_key = B64.decode_base64(parsed.get("auth_session_key").encode("utf-8"))
+                # print("password + type", password, type(password), repr(password), len(password), "\n\nauth packet", auth_packet, "\n\ndecrypted data", decrypted_data, "\n\nparsed", parsed, "\n\nauth token",auth_token)
             except Exception as e:
                 print("Wrong password or corrupted packet:", e)
                 continue
 
             # Décryptage du TGT (chiffré avec la clé du client, pas la session)
-            print("Decrypted auth token:", decrypt_data(auth_token, str(password)))
+            print("Decrypted auth token:", decrypt_data(auth_token, str(password)).decode("utf-8"))
             print("Auth session key:", auth_session_key)
 
         elif command == "gst":

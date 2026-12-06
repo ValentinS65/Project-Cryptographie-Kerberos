@@ -6,7 +6,7 @@ import os
 import json
 import time
 
-from AES import encrypt_data
+from AES import encrypt_data, get_random_key
 import Base64 as B64
 from helper import *
 
@@ -48,7 +48,7 @@ class AuthServer:
                 return jsonify({"error": "User not found"})
             
             current_timestamp_in_seconds_since_epoch = str(int(time.time()))
-            auth_session_key = random.randint(10000, 1000000)
+            auth_session_key = get_random_key()
 
             auth_token = ",".join(
                 [
@@ -57,7 +57,7 @@ class AuthServer:
                     "timestamp:" + str(current_timestamp_in_seconds_since_epoch),
                     "lifespan:" + str(self.lifespan),
                     "auth_session_key:"
-                    + str(auth_session_key)
+                    + B64.encode_base64(auth_session_key)
                 ]
             )
             token = encrypt_data(auth_token, str(user["password"]))
@@ -65,14 +65,14 @@ class AuthServer:
             auth_packet = "|".join(
                 [
                 "auth_token:" + B64.encode_base64(token),
-                "auth_session_key:" + str(auth_session_key)
+                "auth_session_key:" + B64.encode_base64(auth_session_key)
                 ]
             )
 
 
             encrypted_auth_packet = encrypt_data(auth_packet, str(user["password"]))
             encoded_auth_packet = B64.encode_base64(encrypted_auth_packet)
-            print("password source + type", user['password'], type(user['password']),repr(user['password']),len(user['password']),"\n\nauth token", auth_token, "\n\nauth packet source", auth_packet, "\n\nlen + encrypted auth packet source", len(encrypted_auth_packet), encrypted_auth_packet)
+            # print("password source + type", user['password'], type(user['password']),repr(user['password']),len(user['password']),"\n\nauth token", auth_token, "\n\nauth packet source", auth_packet, "\n\nlen + encrypted auth packet source", len(encrypted_auth_packet), encrypted_auth_packet)
             return jsonify({"auth_packet": encoded_auth_packet})
 
         @self.app.route("/get_service_name")

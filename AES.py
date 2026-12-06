@@ -1,18 +1,26 @@
 from Crypto.Cipher import AES
 from Crypto.Util.Padding import pad, unpad
+from Crypto.Random import get_random_bytes
 
 
 def encrypt_data(data,key):
-    cipher = AES.new(key.encode("utf-8"),AES.MODE_ECB)
-    ciphertext = cipher.encrypt(pad(data.encode("utf-8"),16))
+    if (isinstance(key,str)) : key = key.encode("utf-8")
+    if (isinstance(data, str)) : data = data.encode("utf-8")
+    cipher = AES.new(key,AES.MODE_ECB)
+    ciphertext = cipher.encrypt(pad(data,16))
 
     return ciphertext
 
 def decrypt_data(data,key):
-    cipher = AES.new(key.encode("utf-8"),AES.MODE_ECB)
+    if (isinstance(key,str)) : key = key.encode("utf-8")
+    cipher = AES.new(key,AES.MODE_ECB)
     decrypted = unpad(cipher.decrypt(data),16)
 
     return decrypted
+
+def get_random_key():
+    return get_random_bytes(32)
+
 
 """
 data = 'azertyuiop'
