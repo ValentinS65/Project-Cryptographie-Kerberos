@@ -1,15 +1,18 @@
-from AES_Python import AES
+from Crypto.Cipher import AES
+from Crypto.Util.Padding import pad, unpad
 
 
 def encrypt_data(data,key):
-    aes = AES(running_mode="ECB", key=key)
+    cipher = AES.new(key.encode("utf-8"),AES.MODE_ECB)
+    ciphertext = cipher.encrypt(pad(data.encode("utf-8"),16))
 
-    return aes.enc(data_string=str(data)) 
+    return ciphertext
 
 def decrypt_data(data,key):
-    aes = AES(running_mode="ECB", key=key)
+    cipher = AES.new(key.encode("utf-8"),AES.MODE_ECB)
+    decrypted = unpad(cipher.decrypt(data),16)
 
-    return aes.dec(data_string=str(data))
+    return decrypted
 
 """
 data = 'azertyuiop'
