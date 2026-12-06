@@ -71,9 +71,9 @@ class AuthServer:
 
 
             encrypted_auth_packet = encrypt_data(auth_packet, str(user["password"]))
-            encoded_auth_packet = B64.encode_base64(encrypted_auth_packet.encode("utf-8"))
-            print("password source", user['password'],"\n\nauth token", auth_token, "\n\nauth packet source", auth_packet, "\n\nencrypted auth packet source", encrypted_auth_packet, "\n\nb64 packet", encoded_auth_packet)
-            return jsonify({"auth_packet": str(encoded_auth_packet)})
+            # encoded_auth_packet = B64.encode_base64(encrypted_auth_packet.encode("utf-8"))
+            print("password source", user['password'],"\n\nauth token", auth_token, "\n\nauth packet source", auth_packet, "\n\nlen + encrypted auth packet source", len(encrypted_auth_packet), encrypted_auth_packet)
+            return jsonify({"auth_packet": str(encrypted_auth_packet)})
 
         @self.app.route("/get_service_name")
         def get_service_name():
