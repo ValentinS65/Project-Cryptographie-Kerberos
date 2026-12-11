@@ -22,7 +22,8 @@ class ResourceServer:
         self.app = Flask(self.name)
 
         init_db()
-        register_service(self.name, self.password)
+        insert_service(self.name, self.password)
+        print("SERVICE DE SALOPE : ",find_service(self.name))
         self.setup_routes()
 
     def setup_routes(self):

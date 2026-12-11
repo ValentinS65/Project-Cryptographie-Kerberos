@@ -8,9 +8,10 @@ import json
 import time
 import sqlite3
 # from utils import encrypt_data
-from AES import encrypt_data, decrypt_data
+from AES import encrypt_data, decrypt_data, get_random_key
 from helper import *
 
+import Base64 as B64
 
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s - %(message)s", filename="master.log"
@@ -44,7 +45,7 @@ class ServiceTokenGrantor:
         if row:
             con.close()
             return row["service_password"]
-        key = random.randint(100000, 9999999)
+        key = get_random_key()
         con.execute("INSERT INTO services (service_name, service_password) VALUES ('krbtgt', ?)", (str(key),))
         con.commit()
         con.close()
@@ -58,18 +59,22 @@ class ServiceTokenGrantor:
 
         @self.app.route("/get_service_token")
         def get_service_token():
+            print("coucou")
             username = request.args.get("username")
             service_name = request.args.get("service_name")
-            client_id = request.apasswordrgs.get("client_id")
-            auth_token = request.args.get("auth_token")
+            client_id = request.args.get("client_id")
+            auth_token_B64 = request.args.get("auth_token_B64")
             authenticator = request.args.get("authenticator")
-
+            auth_token=B64.decode_base64(auth_token_B64.encode("utf-8"))
+            authenticator = B64.decode_base64(authenticator.encode("utf-8"))
             if not all([username, service_name, client_id, auth_token, authenticator]):
                 return jsonify({"error": "username, service_name, client_id, auth_token and authenticator are required"})
+            print("coucou 2")
 
             user = find_user(username)
             if user is None:
                 return jsonify({"error": "User not found"})
+            print("coucou 3")
 
             # Vérifie que le TGT vient bien de l'AS : il est chiffré avec la clé du client
             try:
@@ -77,40 +82,47 @@ class ServiceTokenGrantor:
             except Exception as e:
                 logging.error("Unable to decrypt auth token: {}".format(e))
                 return jsonify({"error": "Unable to decrypt auth token"})
-
-            payload = parse_packet(decrypted_token)
+            print("coucou 4")
+            payload = parse_packet2(decrypted_token)
             logging.info("TGT payload: {}".format(payload))
 
             service = find_service(service_name)
             if service is None:
                 return jsonify({"error": "Service not found"})
-
+            print("coucou 5")
             if username != payload.get("username"):
                 return jsonify({"error": "Mismatch between username in packet and decrypted username"})
+            print("coucou 6")
             if client_id != payload.get("client_id"):
                 return jsonify({"error": "Mismatch between client ID in packet and decrypted client ID"})
-
+            print("coucou 7")
             # Validité du TGT
             now = int(time.time())
             if now - int(payload.get("timestamp", 0)) > int(payload.get("lifespan", 0)):
                 return jsonify({"error": "Auth token expired. Please reauthenticate"})
-
+            print("coucou 8")
             # Vérifie l'authenticator (chiffré avec la clé de session AS)
             try:
+                session_key_B64 = payload.get("auth_session_key").encode("utf-8")
+                print("session key B64 :",session_key_B64)
+                session_key = B64.decode_base64(session_key_B64)
+                print("session key :" ,session_key)
                 decrypted_authenticator = decrypt_data(
-                    authenticator, int(payload.get("auth_session_key"))
+                    authenticator, session_key
                 )
-            except Exception:
+            except Exception as e:
+                print(e)
                 return jsonify({"error": "Invalid authenticator"})
-
-            auth_dict = parse_packet(decrypted_authenticator)
+            print("coucou 9")
+            auth_dict = parse_packet2(decrypted_authenticator)
             logging.info("Authenticator: {}".format(auth_dict))
 
             if auth_dict.get("username") != username:
                 return jsonify({"error": "Username in authenticator does not match"})
+            print("coucou 10")
             if auth_dict.get("client_id") != client_id:
                 return jsonify({"error": "Client ID in authenticator does not match"})
-
+            print("coucou 11")
             # --- Anti-rejeu (extension) : timestamp + req_id dans le cache
             req_id = auth_dict.get("req_id")
             auth_timestamp = int(auth_dict.get("timestamp", 0))
@@ -122,9 +134,9 @@ class ServiceTokenGrantor:
             if not ok:
                 logging.warning("Replay rejected for {}: {}".format(client_id, msg))
                 return jsonify({"error": msg})
-
+            print("coucou 12")
             # --- Émission du ticket de service
-            service_session_key = random.randint(10000, 1000000)
+            service_session_key = get_random_key()          
             current_timestamp = str(now)
 
             service_token = ",".join(
@@ -134,22 +146,22 @@ class ServiceTokenGrantor:
                     "client_id:" + client_id,
                     "timestamp:" + current_timestamp,
                     "lifespan:" + str(self.lifespan),
-                    "service_session_key:" + str(service_session_key),
+                    "service_session_key:" + B64.encode_base64(service_session_key),
                 ]
             )
             encrypted_service_token = encrypt_data(service_token, service["service_password"])
 
             service_packet = "|".join(
                 [
-                    "service_token:" + encrypted_service_token,
-                    "service_session_key:" + str(service_session_key),
+                    "service_token:" + B64.encode_base64(encrypted_service_token),
+                    "service_session_key:" + B64.encode_base64(service_session_key),
                 ]
             )
-            encrypted_service_packet = encrypt_data(
-                service_packet, int(payload.get("auth_session_key"))
-            )
+            auth_session_key = B64.decode_base64(payload.get("auth_session_key").encode("utf-8"))
+            encrypted_service_packet = encrypt_data(service_packet, auth_session_key)
+            print("coucou 13")
 
-            return jsonify({"service_packet": encrypted_service_packet})
+            return jsonify({"service_packet": B64.encode_base64(encrypted_service_packet)})
 
         @self.app.route("/get_service_name")
         def get_service_name():

@@ -12,10 +12,15 @@ def encrypt_data(data,key):
     return ciphertext
 
 def decrypt_data(data,key):
+    print("data : ",data, "key :", key)
     if (isinstance(key,str)) : key = key.encode("utf-8")
+    if (isinstance(data, str)) : data = data.encode("utf-8")
     cipher = AES.new(key,AES.MODE_ECB)
+    print("SALOPE")
     decrypted = unpad(cipher.decrypt(data),16)
+    print("COUCOU2")
 
+    print("decrypted :",decrypted)
     return decrypted
 
 def get_random_key():

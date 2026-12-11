@@ -1,5 +1,7 @@
 import sqlite3
+import time
 DB_PATH = "Kerberos.db"
+SKEW = 300 
 
 def get_db():
     con = sqlite3.connect(DB_PATH)
@@ -72,9 +74,11 @@ def find_service(service_name):
         "SELECT * FROM services WHERE service_name = ?", (service_name,)
     ).fetchone()
     con.close()
-
     return row
-def register_service(name, password):
+
+
+
+def insert_service(name, password):
     con = get_db()
     con.execute(
         "INSERT OR IGNORE INTO services (service_name, service_password) VALUES (?, ?)",
@@ -142,10 +146,26 @@ def check_and_register_authenticator(con, client_id, req_id, auth_timestamp):
     return True, "OK"
 
 
-
-def parse_packet(packet_str):
+def parse_packet(packet_b):
     result = {}
-    for field in packet_str.split("|"):
+    if isinstance(packet_b, str):
+        packet_b = packet_b.encode("utf-8")
+    packet_b = packet_b.decode("utf-8")
+    print("packet_b", packet_b)
+    for field in packet_b.split("|"):
         key, _, value = field.partition(":")
         result[key] = value
+    print("result :", result)
+    return result
+
+def parse_packet2(packet_b):
+    result = {}
+    if isinstance(packet_b, str):
+        packet_b = packet_b.encode("utf-8")
+    packet_b = packet_b.decode("utf-8")
+    print("packet_b", packet_b)
+    for field in packet_b.split(","):
+        key, _, value = field.partition(":")
+        result[key] = value
+    print("result :", result)
     return result

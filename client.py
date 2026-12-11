@@ -30,19 +30,24 @@ def get_auth_packet(auth_server, username, client_id):
     return response.json().get("auth_packet")
 
 
-def get_service_packet(username, auth_token, resource_serv_name, sgt_server_url, client_id, authenticator):
+def get_service_packet(username, auth_token_B64, resource_serv_name, sgt_server_url, client_id, authenticator):
     response = requests.get(
         f"{sgt_server_url}/get_service_token",
         params={
             "username": username,
             "service_name": resource_serv_name,
             "client_id": client_id,
-            "auth_token": auth_token,
+            "auth_token_B64": auth_token_B64,
             "authenticator": authenticator,
         },
     )
     if response.status_code != 200:
-        print("Response error:", response.json())
+        print("Response error:", response.status_code, response.json())
+        return None
+    return response.json().get("service_packet")
+
+    if response.status_code != 200:
+        print("Response error:",response.status_code )
         return None
     return response.json().get("service_packet")
 
@@ -62,6 +67,7 @@ def main(args):
     service_token = None
 
     while True:
+
         message = input("> ").strip()
         if not message:
             continue
@@ -107,22 +113,30 @@ def main(args):
                 print("You must run 'gat' before 'gst'")
                 continue
 
-            authenticator = build_authenticator(username, client_id, auth_session_key)
+            authenticator = B64.encode_base64(build_authenticator(username, client_id, auth_session_key))
+            print("username : ", username ,  "\n\n auth_token_B64",auth_token_B64, "\n\nresource_serv_name :", resource_serv_name, "\n\nsgt_server_url :", sgt_server_url, "\n\nclient_id :" ,client_id,"\n\nauthenticator",authenticator)
+
             service_packet = get_service_packet(
-                username, auth_token, resource_serv_name, sgt_server_url, client_id, authenticator
+                username, auth_token_B64, resource_serv_name, sgt_server_url, client_id, authenticator
             )
+            print("service_packet", service_packet)
             if service_packet is None:
                 print("Cannot get service token.")
                 continue
 
             try:
-                parsed = parse_packet(decrypt_data(service_packet, int(auth_session_key)))
+                decoded_packet = B64.decode_base64(service_packet.encode("utf-8"))
+                parsed = parse_packet(decrypt_data(decoded_packet, auth_session_key))
             except Exception as e:
                 print("Cannot decrypt service token:", e)
                 continue
-
+            print("COUCOU PATATA")
+            
             service_token = parsed.get("service_token")
-            service_session_key = parsed.get("service_session_key")
+            print("COUCOU PATATA 2")
+
+
+            service_session_key = B64.decode_base64(parsed.get("service_session_key").encode())
             print("Service session key:", service_session_key)
             print("Service token:", service_token)
 
@@ -137,7 +151,7 @@ def main(args):
                 print("You must run 'gst' before 'get'")
                 continue
 
-            authenticator = build_authenticator(username, client_id, service_session_key)
+            authenticator = B64.encode_base64(build_authenticator(username, client_id, service_session_key))
             response = requests.get(
                 f"{resource_server}/get_resource_file/{resource_id}",
                 params={
