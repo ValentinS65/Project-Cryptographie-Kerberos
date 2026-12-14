@@ -23,7 +23,6 @@ class ResourceServer:
 
         init_db()
         insert_service(self.name, self.password)
-        print("SERVICE DE SALOPE : ",find_service(self.name))
         self.setup_routes()
 
     def setup_routes(self):
