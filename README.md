@@ -85,7 +85,7 @@ python3 TGS.py --name Kerberos --port 5025
 
 Pour lancer le serveur resssource :
 ```bash
-python3 service.py --name Web --password 1234 --port 5050
+python3 service.py --name Web2 --password 1234 --port 5050
 ```
 
 Pour lancer le client de connexion :
@@ -99,7 +99,7 @@ Voici les différentes commandes à utiliser dans le client :
 ```bash
 gat # get auth token
 gst # get service token
-get # get resource (avec le nom)
+get # get resource (avec le nom ici test)
 exit
 ```
 

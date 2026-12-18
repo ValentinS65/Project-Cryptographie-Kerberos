@@ -130,10 +130,8 @@ def main(args):
             except Exception as e:
                 print("Cannot decrypt service token:", e)
                 continue
-            print("COUCOU PATATA")
             
             service_token = parsed.get("service_token")
-            print("COUCOU PATATA 2")
 
 
             service_session_key = B64.decode_base64(parsed.get("service_session_key").encode())
@@ -150,7 +148,7 @@ def main(args):
             if service_session_key is None or service_token is None:
                 print("You must run 'gst' before 'get'")
                 continue
-
+            service_token = B64.encode_base64(service_token)
             authenticator = B64.encode_base64(build_authenticator(username, client_id, service_session_key))
             response = requests.get(
                 f"{resource_server}/get_resource_file/{resource_id}",

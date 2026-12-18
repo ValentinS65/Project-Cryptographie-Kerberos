@@ -3,6 +3,7 @@ import logging
 import sqlite3
 import time
 from helper import *
+import Base64 as B64
 
 from flask import Flask, jsonify, request
 
@@ -23,6 +24,7 @@ class ResourceServer:
 
         init_db()
         insert_service(self.name, self.password)
+        insert_resource("test","test","test")
         self.setup_routes()
 
     def setup_routes(self):
@@ -36,21 +38,26 @@ class ResourceServer:
             username = request.args.get("username")
             client_id = request.args.get("client_id")
             authenticator = request.args.get("authenticator")
-
+            access_token = B64.decode_base64(access_token)
+            authenticator = B64.decode_base64(authenticator)
+            print("patate")
             if not all([access_token, username, client_id, authenticator]):
                 return jsonify({"error": "access_token, username, client_id and authenticator are required"})
-
+            print("patate2")
+            
             try:
                 payload = parse_packet(decrypt_data(access_token, self.password))
+                print(payload)
                 logging.info("Service token payload: {}".format(payload))
             except Exception as e:
-                logging.error("Unable to decrypt service token: {}".format(e))
                 return jsonify({"error": "Invalid service token"})
+            print("patate3")
 
             if payload.get("service_name") != self.name:
                 return jsonify({"error": "Ticket not issued for this service"})
             if payload.get("service_session_key") is None:
                 return jsonify({"error": "Service session key missing in service token"})
+            print("patate4")
 
             now = int(time.time())
             if now - int(payload.get("timestamp", 0)) > int(payload.get("lifespan", 0)):
@@ -64,12 +71,14 @@ class ResourceServer:
                 logging.info("Authenticator: {}".format(auth_dict))
             except Exception:
                 return jsonify({"error": "Invalid authenticator"})
+            print("patate5")
 
             if auth_dict.get("username") != username:
                 return jsonify({"error": "Username mismatch between ticket and authenticator"})
             if auth_dict.get("client_id") != client_id:
                 return jsonify({"error": "Client ID mismatch between ticket and authenticator. Man in the middle attack suspected."})
-
+            print("patate6")
+            
             con = get_db()
             try:
                 ok, msg = check_and_register_authenticator(
@@ -82,6 +91,7 @@ class ResourceServer:
                 row = con.execute("SELECT * FROM resources WHERE id = ?", (resource_id,)).fetchone()
             finally:
                 con.close()
+            print("patate7")
 
             if row is None:
                 return jsonify({"error": "Resource not found"})
